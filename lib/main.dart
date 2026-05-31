@@ -8,16 +8,18 @@ void main() {
   runApp(const ProviderScope(child: ServikoAdminApp()));
 }
 
-class ServikoAdminApp extends StatelessWidget {
+class ServikoAdminApp extends ConsumerWidget {
   const ServikoAdminApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
     return MaterialApp.router(
       title: 'Serviko Admin',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      routerConfig: appRouter,
+      routerConfig: router,
     );
   }
 }

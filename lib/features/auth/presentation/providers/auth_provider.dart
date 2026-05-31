@@ -15,12 +15,26 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = AuthState(isLoading: true);
     await Future.delayed(const Duration(seconds: 1));
 
-    // Admin credentials
-    if (email == 'admin@serviko.com' && password == 'admin123') {
+    const adminEmail = String.fromEnvironment(
+      'ADMIN_EMAIL',
+      defaultValue: 'admin@serviko.com',
+    );
+    const adminPassword = String.fromEnvironment(
+      'ADMIN_PASSWORD',
+      defaultValue: 'admin123',
+    );
+
+    // Validate admin credentials
+    if (email == adminEmail && password == adminPassword) {
       state = AuthState(isAuthenticated: true);
     } else {
       state = AuthState(error: 'Invalid admin credentials');
     }
+  }
+
+  // Clear authentication state
+  void logout() {
+    state = AuthState(isAuthenticated: false);
   }
 }
 
