@@ -1,7 +1,13 @@
 // API Constants
 abstract final class ApiConstants {
-  static const String baseUrl = 'http://127.0.0.1:8000';
-  static const String adminApiKey = 'serviko';
+  static const String baseUrl = String.fromEnvironment(
+    'BASE_URL',
+    defaultValue: 'https://serviko-backend-3ai7.onrender.com',
+  );
+  static const String adminApiKey = String.fromEnvironment(
+    'ADMIN_API_KEY',
+    defaultValue: 'serviko',
+  );
 
   // Endpoints
   static const String categories = '/api/v1/categories';

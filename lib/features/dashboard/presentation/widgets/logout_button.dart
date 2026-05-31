@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:serviko_admin/core/constants/app_colors.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
 
-class LogoutButton extends StatelessWidget {
+class LogoutButton extends ConsumerWidget {
   const LogoutButton({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return IconButton(
       icon: const Icon(Icons.logout, color: Colors.white54, size: 20),
       tooltip: 'Logout',
@@ -49,6 +51,7 @@ class LogoutButton extends StatelessWidget {
                 ElevatedButton(
                   onPressed: () {
                     Navigator.pop(context); // Close dialog
+                    ref.read(authProvider.notifier).logout();
                     context.go('/login');
                   },
                   style: ElevatedButton.styleFrom(
