@@ -4,6 +4,7 @@
 [![Dart](https://img.shields.io/badge/Dart-3.11%2B-0175C2?logo=dart&logoColor=white)](https://dart.dev)
 [![Riverpod](https://img.shields.io/badge/State-Riverpod-00A8E8)](https://riverpod.dev)
 [![Firebase Hosting](https://img.shields.io/badge/Hosting-Firebase%20SPA-FFCA28?logo=firebase&logoColor=black)](https://firebase.google.com)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-serviko--admin.web.app-6C3CE1?logo=googlechrome&logoColor=white)](https://serviko-admin.web.app/)
 
 The **Serviko Admin Console** is a Flutter Web administration portal for managing core platform operations in the Serviko ecosystem. It provides administrators with real-time platform metrics, provider onboarding verification and approval workflows, service category management, and provider category request moderation.
 
@@ -29,7 +30,7 @@ The **Serviko Admin Console** is a Flutter Web administration portal for managin
 > **Portfolio Notice:** Serviko Admin is currently deployed and configured as a **portfolio demonstration** to showcase Flutter Web UI, Clean Architecture, Riverpod state management, and GoRouter navigation. **The current demo authentication is not intended for production use.**
 
 ### How to Access & Sign In
-1. Open the hosted web app or run it locally (`flutter run -d chrome`).
+1. Open the hosted demo at **[https://serviko-admin.web.app/](https://serviko-admin.web.app/)** (or run locally with `flutter run -d chrome`).
 2. On the **Admin Sign In** screen, click **"Fill Demo Credentials"** to populate the public demo credentials:
    - **Demo Email:** `admin@serviko.com`
    - **Demo Password:** `admin123`
