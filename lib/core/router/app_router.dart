@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:serviko_admin/features/auth/presentation/screens/login_screen.dart';
@@ -14,11 +14,11 @@ import 'package:serviko_admin/features/category_requests/presentation/screens/ca
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
-// Notifies GoRouter when authentication state changes
+// Notifies GoRouter when demo session state changes
 class RouterTransitionNotifier extends ChangeNotifier {
   RouterTransitionNotifier(Ref ref) {
     ref.listen(authProvider, (previous, next) {
-      if (previous?.isAuthenticated != next.isAuthenticated) {
+      if (previous?.isDemoAuthenticated != next.isDemoAuthenticated) {
         notifyListeners();
       }
     });
@@ -33,19 +33,48 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/login',
     refreshListenable: listenable,
     redirect: (context, state) {
-      final isAuthenticated = ref.read(authProvider).isAuthenticated;
-      final isLoggingIn = state.uri.path == '/login';
-
-      if (!isAuthenticated && !isLoggingIn) {
-        return '/login';
+      final authState = ref.read(authProvider);
+      final isExpired = authState.isSessionExpired;
+      if (isExpired) {
+        Future.microtask(
+          () => ref
+              .read(authProvider.notifier)
+              .logout(
+                reason:
+                    'Your 24-hour demo session expired. Please sign in again.',
+              ),
+        );
       }
-      if (isAuthenticated && isLoggingIn) {
+
+      final isAuthenticated = authState.isDemoAuthenticated && !isExpired;
+      final path = state.uri.path;
+      final isLoggingIn = path == '/login';
+
+      if (!isAuthenticated) {
+        return isLoggingIn ? null : '/login';
+      }
+
+      if (isLoggingIn || path == '/' || path.isEmpty) {
         return '/dashboard';
       }
+
       return null;
     },
+    errorBuilder: (context, state) {
+      final isAuthenticated = ref.read(authProvider).isDemoAuthenticated;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (context.mounted) {
+          context.go(isAuthenticated ? '/dashboard' : '/login');
+        }
+      });
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    },
     routes: [
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        name: 'login',
+        path: '/login',
+        builder: (context, state) => const LoginScreen(),
+      ),
       ShellRoute(
         navigatorKey: _shellNavigatorKey,
         builder: (context, state, child) {

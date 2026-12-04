@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:serviko_admin/core/constants/app_sizes.dart';
+import 'package:serviko_admin/core/widgets/demo_mode_banner.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../../../core/utils/icon_mapper.dart';
 import '../../domain/entities/category_entity.dart';
@@ -87,6 +89,11 @@ class _AddorEditCategoryDialogState
   }
 
   Future<void> _submit() async {
+    if (ref.read(isDemoModeProvider)) {
+      showDemoRestrictionSnackBar(context, 'Saving category changes');
+      return;
+    }
+
     if (!_formKey.currentState!.validate()) return;
 
     _isLoading.value = true;
@@ -163,6 +170,7 @@ class _AddorEditCategoryDialogState
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.categoryToEdit != null;
+    final isDemoMode = ref.watch(isDemoModeProvider);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -185,6 +193,12 @@ class _AddorEditCategoryDialogState
                     : 'Add New Category',
               ),
               const Divider(height: 32, color: AppColors.border),
+              if (isDemoMode)
+                const DemoRestrictionNotice(
+                  margin: EdgeInsets.only(bottom: 16),
+                  message:
+                      'Demo Mode: Previewing form only. Saving changes is disabled.',
+                ),
               CategoryFieldSection(titleController: _titleController),
               const SizedBox(height: 24),
               StatusSection(statusNotifier: _statusNotifier),

@@ -1,6 +1,8 @@
-import 'package:flutter/material.dart';
-import '../../../../core/constants/app_colors.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:serviko_admin/core/widgets/demo_mode_banner.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
+import '../../../../core/constants/app_colors.dart';
 import '../providers/providers_provider.dart';
 
 // Providers Header Widget (Search, Filters, Export Button)
@@ -56,7 +58,11 @@ class ProvidersHeader extends ConsumerWidget {
 
           // Export Data Button
           OutlinedButton.icon(
-            onPressed: () {},
+            onPressed: () {
+              if (ref.read(isDemoModeProvider)) {
+                showDemoRestrictionSnackBar(context, 'Data export');
+              }
+            },
             icon: const Icon(Icons.file_download_outlined, size: 18),
             label: const Text(
               'Export Data',

@@ -10,16 +10,65 @@ The **Serviko Admin Console** is a Flutter Web administration portal for managin
 ---
 
 ## 📑 Table of Contents
-1. [Architectural Overview](#-architectural-overview)
-2. [Project Structure](#-project-structure)
-3. [Demo Video Walkthrough](#-demo-video-walkthrough)
-4. [Visual Walkthrough & Gallery](#-visual-walkthrough--gallery)
+1. [Admin Dashboard Demo](#admin-dashboard-demo)
+2. [Architectural Overview](#-architectural-overview)
+3. [Project Structure](#-project-structure)
+4. [Demo Video Walkthrough](#-demo-video-walkthrough)
+5. [Visual Walkthrough & Gallery](#-visual-walkthrough--gallery)
    * [1. Authentication & Executive Dashboard](#1-authentication--executive-dashboard)
    * [2. Provider Verification & Details](#2-provider-verification--details)
    * [3. Categories & Category Requests](#3-categories--category-requests)
-5. [Key Features](#-key-features)
-6. [Tech Stack & Dependencies](#-tech-stack--dependencies)
-7. [Getting Started & Deployment](#-getting-started--deployment)
+6. [Key Features](#-key-features)
+7. [Tech Stack & Dependencies](#-tech-stack--dependencies)
+8. [Getting Started & Deployment](#-getting-started--deployment)
+
+---
+
+## Admin Dashboard Demo
+
+> **Portfolio Notice:** Serviko Admin is currently deployed and configured as a **portfolio demonstration** to showcase Flutter Web UI, Clean Architecture, Riverpod state management, and GoRouter navigation. **The current demo authentication is not intended for production use.**
+
+### How to Access & Sign In
+1. Open the hosted web app or run it locally (`flutter run -d chrome`).
+2. On the **Admin Sign In** screen, click **"Fill Demo Credentials"** to populate the public demo credentials:
+   - **Demo Email:** `admin@serviko.com`
+   - **Demo Password:** `admin123`
+   *(These are public, demo-only credentials—never real administrator credentials.)*
+3. Click **"Sign In to Demo"** to enter the dashboard. Clicking **Fill Demo Credentials** only populates the fields and never auto-submits or bypasses the login action.
+4. By default, **"Remember me"** persists the local demo session for 24 hours in `SharedPreferences`. Unchecking it keeps the session in memory only. Logging out clears all stored demo session data.
+
+### Available Features in Demo Mode
+All screens operate on **isolated, fictional in-memory sample data** (`@example.demo` emails, placeholder phone numbers, and `demo://` document links) so no real user or provider data is ever exposed:
+- **Executive Dashboard:** KPI stat cards, recent provider applications table, and pending category requests summary.
+- **Providers Directory & Details:** Searchable, filterable, paginated provider list, full profile view, weekly availability schedule, and interactive `flutter_map` service area map.
+- **Service Categories:** Search, active/inactive status filtering, stats strip, and local drag-and-drop grid reordering.
+- **Category Requests:** Status tabs (`All`, `Pending`, `Approved`, `Declined`) and detailed request inspection modal.
+
+### Restricted Operations in Demo Mode
+To protect the demo environment and keep sample data consistent, all destructive and privileged administrative actions are **disabled in Demo Mode** with clear UI notices:
+- Creating, editing, deleting, or toggling the status of service categories
+- Approving, rejecting, blocking, or unblocking provider applications
+- Approving or declining provider category requests
+- Exporting provider data or opening external verification documents
+
+### Local Live Backend Mode (Development Only)
+By default, `USE_DEMO_MODE` is `true` and `ADMIN_API_KEY` is empty (`''`) so public/deployed builds contain **no backend keys** and stay in isolated Demo Mode. To connect locally against your FastAPI backend during development or a local screen-shared interview:
+
+```bash
+flutter run -d chrome --web-port=8080 --dart-define=USE_DEMO_MODE=false --dart-define=ADMIN_API_KEY=your_backend_key
+```
+
+*(Pass `--web-port=8080` to match the backend's default `CORS_ORIGINS`, and optionally `--dart-define=BASE_URL=http://localhost:8000` if targeting a local FastAPI instance.)*
+
+> **Warning:** Never deploy a `flutter build web` bundle compiled with `--dart-define=ADMIN_API_KEY=...` to public hosting, as compile-time defines are embedded in client JavaScript.
+
+### Security Limitations & Production Roadmap
+- **Client-Side Demo Auth:** Local credential validation and `SharedPreferences` session state only gate the demo UI; they do **not** authenticate against a backend server.
+- **No Client-Side Secrets:** The Flutter client does **not** embed `ADMIN_API_KEY` or send `X-Admin-Key` headers (any secret compiled into a Flutter Web bundle can be extracted from browser assets).
+- **Required Backend Changes Before Production:**
+  1. Replace the static `X-Admin-Key` header check (`require_admin`) in `serviko_backend` with **Firebase Authentication ID token verification** paired with server-side administrator role verification (e.g., Firebase custom claims `role == "admin"` or a database `UserRole.ADMIN` lookup).
+  2. Sign in real administrators via Firebase Auth in `serviko_admin` and attach `Authorization: Bearer <idToken>` dynamically per request.
+  3. Add server-side audit logging, strict CORS origins, and rate limiting on admin endpoints.
 
 ---
 
@@ -34,19 +83,20 @@ flowchart TD
     end
 
     subgraph Domain ["Domain Layer"]
-        B -->|Executes| C["UseCases"]
+        B -->|Executes| C["UseCases / Repositories"]
         C -->|Invokes| D["Repository Interfaces"]
     end
 
-    subgraph Data ["Data & Network Layer"]
-        D -->|Implementation| E["Repositories & Remote DataSources"]
-        E -->|REST + X-Admin-Key| F[("FastAPI Backend (Dio)")]
-        B -->|Session Persistence| G[("SharedPreferences")]
+    subgraph Data ["Data & Demo Layer"]
+        D -->|Demo Mode| H[("Isolated In-Memory Demo Repositories")]
+        D -->|Remote Mode| E["Remote DataSources (Dio)"]
+        E -->|REST API| F[("FastAPI Backend")]
+        B -->|Demo Session + 24h TTL| G[("SharedPreferences")]
     end
 ```
 
 - **Shell Navigation**: `GoRouter` wraps authenticated routes (`/dashboard`, `/providers`, `/providers/:id`, `/categories`, `/category-requests`) inside a persistent `DashboardLayout` sidebar shell with automatic `/login` redirection via `RouterTransitionNotifier`.
-- **Centralized Error Mapping**: `ApiClient` (`Dio`) injects admin authentication headers (`X-Admin-Key`) and maps HTTP/network errors into user-friendly messages.
+- **Centralized Error Mapping**: `ApiClient` (`Dio`) maps HTTP/network errors into user-friendly messages without embedding hardcoded admin keys or client-side secrets.
 
 ---
 
@@ -60,20 +110,21 @@ serviko_admin/
 │   └── images/                      # Brand assets & illustrations
 ├── lib/
 │   ├── core/
+│   │   ├── config/                  # Demo mode & compile-time configuration
 │   │   ├── constants/               # Colors & layout sizes
-│   │   ├── error/                   # Failure & error models
+│   │   ├── error/                   # Failure & demo restriction exceptions
 │   │   ├── network/                 # Dio ApiClient, endpoints & pagination meta
 │   │   ├── router/                  # GoRouter config, ShellRoute & auth redirect
 │   │   ├── theme/                   # AppTheme & typography
 │   │   ├── usecases/                # Base UseCase contract
 │   │   ├── utils/                   # Address resolver, date/time utils, icon mapper
-│   │   └── widgets/                 # Shared form fields & checkboxes
+│   │   └── widgets/                 # Shared form fields, checkboxes & demo banners
 │   ├── features/
-│   │   ├── auth/                    # Admin sign-in & session persistence
+│   │   ├── auth/                    # Demo sign-in & 24h session persistence
 │   │   ├── dashboard/               # KPI overview, recent applications & pending requests
-│   │   ├── providers/               # Provider directory, filtering & verification details
-│   │   ├── categories/              # Service category CRUD, reordering & status toggles
-│   │   └── category_requests/       # Provider-submitted category request moderation
+│   │   ├── providers/               # Provider directory, filtering, verification & demo repository
+│   │   ├── categories/              # Service category CRUD, reordering & demo repository
+│   │   └── category_requests/       # Provider category request moderation & demo repository
 │   └── main.dart                    # ProviderScope & ServikoAdminApp entry point
 ├── firebase.json                    # Firebase Hosting SPA configuration (build/web)
 └── pubspec.yaml                     # Dependencies & asset configuration
@@ -169,9 +220,9 @@ Jump straight to the **Admin Panel Walkthrough** (`03:44`) in the complete Servi
 * Filterable request queue (`All`, `Pending`, `Approved`, `Declined`)
 * Review provider-submitted category suggestions with descriptions and approval/decline actions
 
-### 🔐 Admin Authentication
-* Email/password login with `Remember me` session persistence via `SharedPreferences`
-* Protected routes via `GoRouter` redirect guards and confirmation modal on logout
+### 🔐 Portfolio Demo Authentication
+* Demo-only email/password login with one-click **Fill Demo Credentials**, inline validation/error states, and 24-hour local session expiration via `SharedPreferences`
+* Protected routes via `GoRouter` redirect guards, isolated sample data in Demo Mode, and confirmation modal on logout
 
 ---
 

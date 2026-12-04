@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
 import '../../../../core/network/pagination_meta.dart';
 import '../../data/datasources/provider_remote_datasource.dart';
+import '../../data/repositories/demo_provider_repository.dart';
 import '../../data/repositories/provider_repository_impl.dart';
 import '../../domain/entities/provider_entity.dart';
 import '../../domain/entities/provider_list_item_entity.dart';
@@ -13,6 +15,10 @@ final _providerDatasourceProvider = Provider<ProviderRemoteDatasource>((ref) {
 });
 
 final providerRepositoryProvider = Provider<ProviderRepository>((ref) {
+  final isDemoMode = ref.watch(isDemoModeProvider);
+  if (isDemoMode) {
+    return DemoProviderRepository();
+  }
   return ProviderRepositoryImpl(ref.watch(_providerDatasourceProvider));
 });
 

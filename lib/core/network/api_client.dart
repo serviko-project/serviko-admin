@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:serviko_admin/core/config/demo_config.dart';
 import 'api_constants.dart';
 
 // Dio HTTP client
@@ -16,7 +17,8 @@ class ApiClient {
         receiveTimeout: const Duration(seconds: 10),
         headers: {
           'Content-Type': 'application/json',
-          'X-Admin-Key': ApiConstants.adminApiKey,
+          if (!DemoConfig.useDemoMode && ApiConstants.adminApiKey.isNotEmpty)
+            'X-Admin-Key': ApiConstants.adminApiKey,
         },
       ),
     );
@@ -49,14 +51,20 @@ class ApiClient {
         return 'Server took too long to respond. Please try again.';
       case DioExceptionType.badResponse:
         final statusCode = error.response?.statusCode ?? 0;
-        if (statusCode == 401) return 'Unauthorized. Check your admin key.';
-        if (statusCode == 403) return 'Access denied.';
+        if (statusCode == 401) {
+          return 'Unauthorized. Server-verified administrator authentication is required.';
+        }
+        if (statusCode == 403) {
+          return 'Access denied. Administrator privileges are required.';
+        }
         if (statusCode == 404) return 'Resource not found.';
         if (statusCode == 409) return 'This resource already exists.';
         if (statusCode >= 500) return 'Server error. Please try again later.';
 
         final data = error.response?.data;
-        if (data is Map && data.containsKey('detail')) return data['detail'];
+        if (data is Map && data.containsKey('detail')) {
+          return data['detail'].toString();
+        }
         return 'Request failed (status $statusCode).';
 
       case DioExceptionType.cancel:

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
 import '../../data/datasources/category_remote_datasource.dart';
 import '../../data/repositories/category_repository_impl.dart';
+import '../../data/repositories/demo_category_repository.dart';
 import '../../domain/entities/category_entity.dart';
 import '../../domain/entities/category_status.dart';
 import '../../domain/repositories/category_repository.dart';
@@ -11,8 +13,12 @@ final _categoryDatasourceProvider = Provider<CategoryRemoteDatasource>((ref) {
   return CategoryRemoteDatasource();
 });
 
-// Category Repository Provider
+// Category Repository Provider (uses isolated sample data in demo mode)
 final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
+  final isDemoMode = ref.watch(isDemoModeProvider);
+  if (isDemoMode) {
+    return DemoCategoryRepository();
+  }
   return CategoryRepositoryImpl(ref.watch(_categoryDatasourceProvider));
 });
 

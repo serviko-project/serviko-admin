@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:serviko_admin/core/widgets/demo_mode_banner.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../providers/domain/entities/provider_entity.dart';
@@ -69,6 +70,13 @@ class ProviderDocumentsCard extends StatelessWidget {
                               const SizedBox(height: 8),
                               GestureDetector(
                                 onTap: () async {
+                                  if (doc.fileUrl.startsWith('demo://')) {
+                                    showDemoRestrictionSnackBar(
+                                      context,
+                                      'Opening sample documents',
+                                    );
+                                    return;
+                                  }
                                   final uri = Uri.parse(doc.fileUrl);
                                   if (await canLaunchUrl(uri)) {
                                     await launchUrl(

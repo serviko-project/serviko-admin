@@ -1,17 +1,20 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:serviko_admin/core/constants/app_colors.dart';
 import 'package:serviko_admin/core/constants/app_sizes.dart';
 import 'package:serviko_admin/core/theme/text_styles.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
 
 // Top Header Widget for Dashboard
-class TopHeader extends StatelessWidget {
+class TopHeader extends ConsumerWidget {
   const TopHeader({super.key, required this.isDesktop, required this.title});
 
   final bool isDesktop;
   final String title;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isDemoMode = ref.watch(isDemoModeProvider);
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.symmetric(
@@ -85,13 +88,13 @@ class TopHeader extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Serviko Admin',
+                      isDemoMode ? 'Portfolio Demo' : 'Serviko Admin',
                       style: AppTextStyles.bodyMedium.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     Text(
-                      'Administrator',
+                      isDemoMode ? 'Demo Visitor (Read-Only)' : 'Administrator',
                       style: AppTextStyles.labelSmall.copyWith(
                         color: AppColors.textHint,
                       ),

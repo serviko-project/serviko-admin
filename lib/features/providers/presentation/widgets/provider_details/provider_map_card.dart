@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -6,6 +6,14 @@ import 'package:serviko_admin/features/providers/presentation/widgets/provider_d
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../providers/domain/entities/provider_entity.dart';
 import '../../../../../core/utils/address_resolver.dart';
+
+// Non-repeating CRS for web map
+class _Epsg3857NoRepeat extends Epsg3857 {
+  const _Epsg3857NoRepeat();
+
+  @override
+  bool get replicatesWorldLongitude => false;
+}
 
 class ProviderMapCard extends ConsumerWidget {
   const ProviderMapCard({super.key, required this.provider});
@@ -21,15 +29,21 @@ class ProviderMapCard extends ConsumerWidget {
     return 8.5;
   }
 
+  bool _hasValidCoordinates(double? lat, double? lon) {
+    if (lat == null || lon == null) return false;
+    if (!lat.isFinite || !lon.isFinite) return false;
+    return lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Hide if no location data
-    if (provider.latitude == null || provider.longitude == null) {
+    // Hide if missing or invalid location data
+    if (!_hasValidCoordinates(provider.latitude, provider.longitude)) {
       return const SizedBox.shrink();
     }
 
     final latLng = LatLng(provider.latitude!, provider.longitude!);
-    final radius = provider.coverageRadiusKm ?? 15.0;
+    final radius = (provider.coverageRadiusKm ?? 15.0).clamp(1.0, 100.0);
 
     final radiusText = provider.coverageRadiusKm != null
         ? '${provider.coverageRadiusKm!.toStringAsFixed(0)} km radius'
@@ -61,8 +75,11 @@ class ProviderMapCard extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(16),
                 child: FlutterMap(
                   options: MapOptions(
+                    crs: const _Epsg3857NoRepeat(),
                     initialCenter: latLng,
                     initialZoom: _zoomForRadius(radius),
+                    minZoom: 3.0,
+                    maxZoom: 18.0,
                     interactionOptions: const InteractionOptions(
                       flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
                     ),
