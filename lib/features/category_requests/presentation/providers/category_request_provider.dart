@@ -1,10 +1,12 @@
 import '../../../../core/network/pagination_meta.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/category_request_entity.dart';
 import '../../domain/entities/category_request_status.dart';
 import '../../domain/repositories/category_request_repository.dart';
 import '../../data/datasources/category_request_datasource.dart';
 import '../../data/repositories/category_request_repository_impl.dart';
+import '../../data/repositories/demo_category_request_repository.dart';
 
 // Category Request Providers
 final categoryRequestDatasourceProvider = Provider<CategoryRequestDatasource>((
@@ -13,10 +15,14 @@ final categoryRequestDatasourceProvider = Provider<CategoryRequestDatasource>((
   return CategoryRequestDatasource();
 });
 
-// Repository provider
+// Repository provider (uses isolated sample data in demo mode)
 final categoryRequestRepositoryProvider = Provider<CategoryRequestRepository>((
   ref,
 ) {
+  final isDemoMode = ref.watch(isDemoModeProvider);
+  if (isDemoMode) {
+    return DemoCategoryRequestRepository();
+  }
   final datasource = ref.watch(categoryRequestDatasourceProvider);
   return CategoryRequestRepositoryImpl(datasource);
 });

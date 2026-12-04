@@ -4,9 +4,11 @@ abstract final class ApiConstants {
     'BASE_URL',
     defaultValue: 'https://serviko-backend-3ai7.onrender.com',
   );
+
+  // Set via --dart-define in local non-demo mode only
   static const String adminApiKey = String.fromEnvironment(
     'ADMIN_API_KEY',
-    defaultValue: 'serviko',
+    defaultValue: '',
   );
 
   // Endpoints

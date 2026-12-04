@@ -32,11 +32,11 @@ class AdminBrandingSide extends StatelessWidget {
 
           // Lottie Animation
           LottieBuilder.asset(
-            "assets/animations/login_animation.json",
+            'assets/animations/login_animation.json',
             height: isDesktop ? 400 : 350,
           ),
 
-          SizedBox(height: AppSizes.sm),
+          const SizedBox(height: AppSizes.sm),
 
           // Subheading
           Text(

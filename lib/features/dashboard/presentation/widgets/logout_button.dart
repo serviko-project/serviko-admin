@@ -49,10 +49,12 @@ class LogoutButton extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
-                  onPressed: () {
+                  onPressed: () async {
                     Navigator.pop(context); // Close dialog
-                    ref.read(authProvider.notifier).logout();
-                    context.go('/login');
+                    await ref.read(authProvider.notifier).logout();
+                    if (context.mounted) {
+                      context.go('/login');
+                    }
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.error,

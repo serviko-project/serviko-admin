@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:serviko_admin/core/widgets/demo_mode_banner.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
 import '../../../../core/constants/app_colors.dart';
 import '../../domain/entities/category_entity.dart';
 import '../../domain/entities/category_status.dart';
@@ -45,6 +47,11 @@ class _CategoryCardState extends ConsumerState<CategoryCard> {
 
   // Handle delete
   Future<void> _onDelete() async {
+    if (ref.read(isDemoModeProvider)) {
+      showDemoRestrictionSnackBar(context, 'Deleting categories');
+      return;
+    }
+
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) =>
@@ -74,6 +81,11 @@ class _CategoryCardState extends ConsumerState<CategoryCard> {
 
   // Handle status toggle
   Future<void> _onToggleStatus(bool val) async {
+    if (ref.read(isDemoModeProvider)) {
+      showDemoRestrictionSnackBar(context, 'Changing category status');
+      return;
+    }
+
     final success = await ref
         .read(categoriesListProvider.notifier)
         .toggleStatus(widget.category);

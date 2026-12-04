@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:serviko_admin/core/config/demo_config.dart';
 import 'package:serviko_admin/core/constants/app_colors.dart';
 import 'package:serviko_admin/core/constants/app_sizes.dart';
 import 'package:serviko_admin/core/theme/text_styles.dart';
@@ -38,7 +39,18 @@ class _AdminLoginFormState extends ConsumerState<AdminLoginForm> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
+  }
+
+  // Fill demo credentials
+  void _fillDemoCredentials() {
+    FocusScope.of(context).unfocus();
+    _emailController.text = DemoConfig.demoEmail;
+    _passwordController.text = DemoConfig.demoPassword;
+    ref.read(authProvider.notifier).clearMessages();
+    _formKey.currentState?.validate();
   }
 
   // Handle Login Button
@@ -88,18 +100,30 @@ class _AdminLoginFormState extends ConsumerState<AdminLoginForm> {
                     ),
                   ),
                   SizedBox(
-                    height: widget.isDesktop ? AppSizes.xxl : AppSizes.lg,
+                    height: widget.isDesktop ? AppSizes.xl : AppSizes.lg,
                   ),
+
+                  // Inline Error or Session Notice
+                  if (authState.error != null || authState.notice != null) ...[
+                    _StatusBanner(
+                      message: authState.error ?? authState.notice!,
+                      isError: authState.error != null,
+                    ),
+                    const SizedBox(height: AppSizes.md),
+                  ],
 
                   // Email Input
                   CustomTextField(
+                    key: const Key('login_email_field'),
                     controller: _emailController,
                     focusNode: _emailFocusNode,
                     labelText: 'Email Address',
                     hintText: 'Enter your email',
                     keyboardType: TextInputType.emailAddress,
                     textInputAction: TextInputAction.next,
-                    onfieldSubmitted: (p0) => _passwordFocusNode.requestFocus(),
+                    onChanged: (_) =>
+                        ref.read(authProvider.notifier).clearMessages(),
+                    onfieldSubmitted: (_) => _passwordFocusNode.requestFocus(),
                     prefixIcon: const Icon(
                       Icons.email_outlined,
                       size: 20,
@@ -111,7 +135,7 @@ class _AdminLoginFormState extends ConsumerState<AdminLoginForm> {
                       }
                       if (!RegExp(
                         r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$',
-                      ).hasMatch(value)) {
+                      ).hasMatch(value.trim())) {
                         return 'Enter a valid email address';
                       }
                       return null;
@@ -121,11 +145,17 @@ class _AdminLoginFormState extends ConsumerState<AdminLoginForm> {
 
                   // Password Input
                   CustomTextField(
+                    key: const Key('login_password_field'),
                     controller: _passwordController,
                     focusNode: _passwordFocusNode,
                     labelText: 'Password',
                     hintText: 'Enter your password',
                     isPassword: true,
+                    textInputAction: TextInputAction.done,
+                    onChanged: (_) =>
+                        ref.read(authProvider.notifier).clearMessages(),
+                    onfieldSubmitted: (_) =>
+                        authState.isLoading ? null : _handleLogin(),
                     prefixIcon: const Icon(
                       Icons.lock_outline,
                       color: AppColors.textHint,
@@ -144,17 +174,43 @@ class _AdminLoginFormState extends ConsumerState<AdminLoginForm> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      CustomCheckbox(label: 'Remember me', onChanged: (val) {}),
+                      CustomCheckbox(
+                        label: 'Remember me',
+                        initialValue: authState.rememberMe,
+                        onChanged: (val) => ref
+                            .read(authProvider.notifier)
+                            .setRememberMe(val),
+                      ),
                       TextButton(
-                        onPressed: () {},
+                        onPressed: () {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Click "Fill Demo Credentials" to populate the demo login.',
+                              ),
+                            ),
+                          );
+                        },
                         child: const Text('Forgot password?'),
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSizes.xl),
+                  const SizedBox(height: AppSizes.lg),
+
+                  // Fill Demo Credentials Button
+                  OutlinedButton.icon(
+                    key: const Key('fill_demo_credentials_button'),
+                    onPressed: authState.isLoading
+                        ? null
+                        : _fillDemoCredentials,
+                    icon: const Icon(Icons.key_outlined, size: 18),
+                    label: const Text('Fill Demo Credentials'),
+                  ),
+                  const SizedBox(height: AppSizes.md),
 
                   // Login Button
                   ElevatedButton(
+                    key: const Key('sign_in_demo_button'),
                     onPressed: authState.isLoading ? null : _handleLogin,
                     child: authState.isLoading
                         ? const SizedBox(
@@ -165,23 +221,26 @@ class _AdminLoginFormState extends ConsumerState<AdminLoginForm> {
                               strokeWidth: 2,
                             ),
                           )
-                        : const Text('Sign In to Dashboard'),
+                        : const Text('Sign In to Demo'),
                   ),
                   const SizedBox(height: AppSizes.xl),
 
-                  // Footer
+                  // Footer Notice
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Icon(
-                        Icons.security_outlined,
+                        Icons.info_outline,
                         size: 16,
                         color: AppColors.textHint,
                       ),
                       const SizedBox(width: AppSizes.sm),
-                      Text(
-                        'Protected by Serviko Security',
-                        style: AppTextStyles.caption,
+                      Flexible(
+                        child: Text(
+                          DemoConfig.demoEnvironmentNotice,
+                          style: AppTextStyles.caption,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ],
                   ),
@@ -190,6 +249,46 @@ class _AdminLoginFormState extends ConsumerState<AdminLoginForm> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _StatusBanner extends StatelessWidget {
+  final String message;
+  final bool isError;
+
+  const _StatusBanner({required this.message, required this.isError});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isError ? AppColors.error : AppColors.warning;
+    return Container(
+      padding: const EdgeInsets.all(AppSizes.sm + AppSizes.xs),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(AppSizes.radiusSm),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.schedule_outlined,
+            size: 18,
+            color: color,
+          ),
+          const SizedBox(width: AppSizes.sm),
+          Expanded(
+            child: Text(
+              message,
+              style: AppTextStyles.bodySmall.copyWith(
+                color: color,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

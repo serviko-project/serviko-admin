@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:serviko_admin/core/constants/app_colors.dart';
 import 'package:serviko_admin/core/constants/app_sizes.dart';
 import 'package:serviko_admin/core/theme/text_styles.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
 import 'package:serviko_admin/features/dashboard/presentation/widgets/logout_button.dart';
 import '../../../../features/category_requests/domain/entities/category_request_status.dart';
 import '../../../../features/category_requests/presentation/providers/category_request_provider.dart';
@@ -145,14 +146,16 @@ class SidebarMenu extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Serviko Admin',
+                        ref.watch(isDemoModeProvider)
+                            ? 'Demo Visitor'
+                            : 'Serviko Admin',
                         style: AppTextStyles.bodyMedium.copyWith(
                           color: Colors.white,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                       Text(
-                        'admin@serviko.com',
+                        ref.watch(authProvider).demoEmail ?? 'Demo Session',
                         style: AppTextStyles.labelSmall.copyWith(
                           color: Colors.white54,
                         ),

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:serviko_admin/core/widgets/demo_mode_banner.dart';
+import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
 import 'package:serviko_admin/features/providers/presentation/widgets/provider_details/provider_rejection_dialog.dart';
 import '../../../../../core/constants/app_colors.dart';
 import '../../../../providers/domain/entities/provider_entity.dart';
@@ -6,7 +9,7 @@ import '../../../../providers/domain/entities/provider_status.dart';
 import 'provider_details_card.dart';
 import 'provider_section_title.dart';
 
-class ProviderQuickActionsCard extends StatelessWidget {
+class ProviderQuickActionsCard extends ConsumerWidget {
   final ProviderEntity provider;
   final String? loadingAction;
   final void Function(String action, {String? rejectionReason}) onReviewAction;
@@ -21,12 +24,21 @@ class ProviderQuickActionsCard extends StatelessWidget {
   bool get _anyLoading => loadingAction != null;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isDemoMode = ref.watch(isDemoModeProvider);
+
     return ProviderDetailsCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const ProviderSectionTitle('Quick Actions'),
+          if (isDemoMode)
+            const DemoRestrictionNotice(
+              margin: EdgeInsets.only(bottom: 12),
+              fontSize: 11,
+              message:
+                  'Demo Mode: Provider approval, rejection, and blocking are disabled.',
+            ),
           if (provider.status == ProviderStatus.pending) ...[
             _buildPrimaryButton(
               label: 'Approve Provider',
