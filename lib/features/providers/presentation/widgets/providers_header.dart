@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:serviko_admin/core/widgets/demo_mode_banner.dart';
 import 'package:serviko_admin/features/auth/presentation/providers/auth_provider.dart';
